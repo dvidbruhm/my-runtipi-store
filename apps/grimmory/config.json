@@ -5,7 +5,7 @@
   "exposable": true,
   "dynamic_config": true,
   "port": 8544,
-  "tipi_version": 1,
+  "tipi_version": 2,
   "version": "3.6.0",
   "categories": ["books", "media"],
   "short_desc": "Self-hosted digital library for ebooks, comics, and audiobooks with smart shelves, metadata lookup, built-in readers, and Kobo/KOReader sync.",

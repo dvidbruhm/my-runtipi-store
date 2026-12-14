@@ -17,12 +17,26 @@ A self-hosted digital library for people who take their reading seriously — an
 ## First-run setup
 
 1. Open the app and create the admin account.
-2. When creating a library, use a directory inside `/books` (for example `/books/ebooks`) — every library must live inside a mounted folder.
+2. When creating a library, pick `/books` (the mounted ebooks folder) — every library folder must be inside a mounted directory.
 3. BookDrop already watches `/bookdrop`; anything dropped there shows up for review in the UI.
 
-## Pointing Grimmory at your books
+## Book library
 
-The app ships with `${APP_DATA_DIR}/books` mounted at `/books`, which starts out empty. To use an existing collection on the host, add a user-config override:
+This app is wired directly to the ebook folder in the host's runtipi media directory:
+
+```yaml
+# apps/grimmory/docker-compose.yml
+services:
+  grimmory:
+    volumes:
+      - ${APP_DATA_DIR}/data:/app/data
+      - /root/runtipi/media/data/books/ebooks:/books
+      - ${APP_DATA_DIR}/bookdrop:/bookdrop
+```
+
+`/root/runtipi/media/data/books/ebooks` on the host (`~/runtipi/media/data/books/ebooks` for the runtipi user) is mounted at `/books` inside the container, read-write. Unlike Photoview's read-only photo mount, it has to be writable: Grimmory moves, renames, and deletes files inside the library as it imports and organises them. It runs as uid/gid `1000`, so those files need to be readable and writable by `1000`. On startup the container chowns the `/books` directory itself (not its contents) to `1000:1000`, so the host folder's ownership changes once; if imports fail or a scan comes back empty, check the files inside with `ls -ln /root/runtipi/media/data/books/ebooks` on the host.
+
+To point it at a different folder, edit that volume line in `apps/grimmory/docker-compose.yml`, commit it, and bump `tipi_version` in `apps/grimmory/config.json` so Runtipi picks the change up on update. Alternatively, override the mount on the server without touching the repo:
 
 `/root/runtipi/user-config/personal-store/grimmory/docker-compose.yml`
 
@@ -30,14 +44,12 @@ The app ships with `${APP_DATA_DIR}/books` mounted at `/books`, which starts out
 services:
   grimmory:
     volumes:
-      - /mnt/usb-drive/pcloud-backup/Books:/books
+      - /some/other/books:/books
 ```
 
-Adjust the host path to wherever your books live. As with the Photoview override, the override reuses the container path `/books` and Docker Compose merges volume entries by container path, so it **replaces** the app's `${APP_DATA_DIR}/books` mount instead of adding a second one to the same target.
+Docker Compose merges volume entries by container path, so that **replaces** the `/books` mount rather than adding a second one to the same target.
 
-Grimmory runs as uid/gid `1000`, so the files in that host folder need to be readable and writable by `1000` for imports, renames, and metadata sidecars to work.
-
-Unlike Photoview's read-only photo mount, `/books` must stay **writable**: Grimmory moves, renames, and deletes files inside the library as it imports and organises them. If the library sits on NFS or SMB and you do not want the UI touching files, set `DISK_TYPE=NETWORK` on the `grimmory` service in the same override — reading, metadata, and sync keep working, while destructive file operations are disabled.
+If the library sits on NFS or SMB and you do not want the UI touching files, set `DISK_TYPE=NETWORK` on the `grimmory` service — reading, metadata, and sync keep working, while destructive file operations are disabled.
 
 ## Device sync
 
@@ -51,7 +63,7 @@ Unlike Photoview's read-only photo mount, `/books` must stay **writable**: Grimm
 |---|---|---|
 | `GRIMMORY_DB_PASSWORD` | auto-generated | Password for the bundled MariaDB `grimmory` user |
 | `GRIMMORY_DB_ROOT_PASSWORD` | auto-generated | Password for the bundled MariaDB root user |
-| `DISK_TYPE` | `LOCAL` | Set to `NETWORK` when `/books` is an NFS/SMB mount — disables delete/move/rename from the UI |
+| `DISK_TYPE` | `LOCAL` | Set to `NETWORK` when the library folder is an NFS/SMB mount — disables delete/move/rename from the UI |
 | `API_DOCS_ENABLED` | `false` | Serves the API reference at `/api/docs` and OpenAPI JSON at `/api/openapi.json` |
 | `ALLOWED_ORIGINS` | unset (`*`) | Comma-separated list of allowed CORS origins. Left unset here, so the upstream default applies; set it in the override to restrict browser origins |
 
@@ -62,7 +74,7 @@ Unlike Photoview's read-only photo mount, `/books` must stay **writable**: Grimm
 | Path | Content |
 |---|---|
 | `${APP_DATA_DIR}/data` | App config, metadata cache, thumbnails, generated sync tokens |
-| `${APP_DATA_DIR}/books` | Library folder (fallback — use the override above for an existing collection) |
+| `/root/runtipi/media/data/books/ebooks` (host) | Your ebook library, mounted read-write at `/books` |
 | `${APP_DATA_DIR}/bookdrop` | BookDrop staging folder for automatic import |
 | `${APP_DATA_DIR}/database` | MariaDB data directory (shelves, users, reading progress) |
 
