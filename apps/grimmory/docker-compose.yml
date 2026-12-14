@@ -1,0 +1,47 @@
+services:
+  grimmory:
+    image: grimmory/grimmory:v3.6.0
+    restart: unless-stopped
+    stop_grace_period: 30s
+    depends_on:
+      mariadb:
+        condition: service_healthy
+    environment:
+      - USER_ID=1000
+      - GROUP_ID=1000
+      - TZ=America/Toronto
+      - DATABASE_URL=jdbc:mariadb://mariadb:3306/grimmory
+      - DATABASE_USERNAME=grimmory
+      - DATABASE_PASSWORD=${GRIMMORY_DB_PASSWORD}
+      - API_DOCS_ENABLED=false
+      - DISK_TYPE=LOCAL
+    volumes:
+      - ${APP_DATA_DIR}/data:/app/data
+      - ${APP_DATA_DIR}/books:/books
+      - ${APP_DATA_DIR}/bookdrop:/bookdrop
+    x-runtipi:
+      is_main: true
+      internal_port: 6060
+
+  mariadb:
+    image: mariadb:lts
+    restart: unless-stopped
+    stop_grace_period: 5s
+    command: mariadbd --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    environment:
+      - MARIADB_AUTO_UPGRADE=1
+      - MARIADB_DATABASE=grimmory
+      - MARIADB_USER=grimmory
+      - MARIADB_PASSWORD=${GRIMMORY_DB_PASSWORD}
+      - MARIADB_ROOT_PASSWORD=${GRIMMORY_DB_ROOT_PASSWORD}
+    volumes:
+      - ${APP_DATA_DIR}/database:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 30s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+
+x-runtipi:
+  schema_version: 2

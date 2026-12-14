@@ -1,0 +1,34 @@
+{
+  "name": "Grimmory",
+  "id": "grimmory",
+  "available": true,
+  "exposable": true,
+  "dynamic_config": true,
+  "port": 8544,
+  "tipi_version": 1,
+  "version": "3.6.0",
+  "categories": ["books", "media"],
+  "short_desc": "Self-hosted digital library for ebooks, comics, and audiobooks with smart shelves, metadata lookup, built-in readers, and Kobo/KOReader sync.",
+  "description": "A self-hosted digital library for people who take their reading seriously — an independent community fork of BookLore. Organise EPUB, MOBI, AZW/AZW3, FB2, PDF, CBZ/CBR/CB7 comics, and M4B/M4A/MP3/OPUS audiobooks in one place, read them in the built-in browser readers with annotations and reading-progress tracking, and enrich everything with covers, descriptions, and ratings from Google Books, Open Library, and Amazon. Sync progress with a Kobo, KOReader, or any OPDS-compatible app. BookDrop watches a folder and queues new files for review and import, and books can be sent to a Kindle, an email address, or another user from the UI. Multi-user with local or OIDC authentication, each user keeping their own shelves, progress, and preferences. Runs on the bundled MariaDB container.",
+  "author": "grimmory-tools",
+  "source": "https://github.com/grimmory-tools/grimmory",
+  "website": "https://grimmory.org",
+  "supported_architectures": ["arm64", "amd64"],
+  "min_tipi_version": "4.5.0",
+  "form_fields": [
+    {
+      "type": "random",
+      "label": "Database password (MariaDB, for the bundled database container)",
+      "min": 24,
+      "required": true,
+      "env_variable": "GRIMMORY_DB_PASSWORD"
+    },
+    {
+      "type": "random",
+      "label": "Database root password (MariaDB, for the bundled database container)",
+      "min": 24,
+      "required": true,
+      "env_variable": "GRIMMORY_DB_ROOT_PASSWORD"
+    }
+  ]
+}
